@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seguridad · Autenticación · Autorización</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+    background: #1e1e1e;
+    color: #e8e8e6;
+    padding: 24px 20px 32px;
+    min-height: 100vh;
+  }
+
+  /* ── CONTROLS ── */
+  .controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.45);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+    letter-spacing: 0.01em;
+  }
+  .toggle-btn:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); }
+
+  .toggle-btn.active.c1 { background: rgba(127,119,221,0.18); border-color: rgba(127,119,221,0.5); color: #c8c3f4; }
+  .toggle-btn.active.c2 { background: rgba(29,158,117,0.15); border-color: rgba(29,158,117,0.45); color: #6fd4b2; }
+  .toggle-btn.active.c3 { background: rgba(55,138,221,0.15); border-color: rgba(55,138,221,0.45); color: #80bef0; }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: currentColor; opacity: 0.7; }
+
+  /* ── GRID ── */
+  .cols {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    transition: gap 0.3s ease;
+  }
+
+  .col {
+    flex: 1 1 0;
+    min-width: 0;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: flex 0.35s cubic-bezier(.4,0,.2,1),
+                opacity 0.25s ease,
+                max-width 0.35s cubic-bezier(.4,0,.2,1),
+                border 0.2s ease;
+    opacity: 1;
+    max-width: 100%;
+  }
+
+  .col.hidden {
+    flex: 0 0 0;
+    max-width: 0;
+    opacity: 0;
+    border-color: transparent;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* ── COLUMN HEADER ── */
+  .col-head {
+    padding: 13px 16px 11px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .h1 { background: rgba(127,119,221,0.15); }
+  .h2 { background: rgba(29,158,117,0.13); }
+  .h3 { background: rgba(55,138,221,0.13); }
+
+  .col-icon {
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .i1 { background: #7F77DD; }
+  .i2 { background: #1D9E75; }
+  .i3 { background: #378ADD; }
+
+  .col-title { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .h1 .col-title { color: #c8c3f4; }
+  .h2 .col-title { color: #6fd4b2; }
+  .h3 .col-title { color: #80bef0; }
+
+  /* ── COLUMN BODY ── */
+  .col-body { padding: 16px; }
+
+  .section { margin-bottom: 16px; }
+  .section:last-child { margin-bottom: 0; }
+
+  .section-title {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: rgba(255,255,255,0.3);
+    margin-bottom: 7px;
+  }
+
+  .section-text {
+    font-size: 13px;
+    line-height: 1.65;
+    color: rgba(255,255,255,0.75);
+  }
+
+  .divider {
+    height: 1px;
+    background: rgba(255,255,255,0.06);
+    margin: 14px 0;
+  }
+
+  /* ── TAGS ── */
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+  .tag {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 10px;
+  }
+  .tag-purple { background: rgba(127,119,221,0.2); color: #c8c3f4; }
+  .tag-teal   { background: rgba(29,158,117,0.18); color: #6fd4b2; }
+  .tag-blue   { background: rgba(55,138,221,0.18); color: #80bef0; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: rgba(255,255,255,0.6);
+    margin-top: 8px;
+  }
+  .callout strong { color: rgba(255,255,255,0.85); font-weight: 500; }
+
+  /* ── HINT ── */
+  .hint {
+    text-align: center;
+    font-size: 11.5px;
+    color: rgba(255,255,255,0.2);
+    margin-top: 20px;
+    letter-spacing: 0.02em;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <button class="toggle-btn active c1" onclick="toggle(0, this)">
+    <span class="dot"></span> Seguridad
+  </button>
+  <button class="toggle-btn active c2" onclick="toggle(1, this)">
+    <span class="dot"></span> Autenticación
+  </button>
+  <button class="toggle-btn active c3" onclick="toggle(2, this)">
+    <span class="dot"></span> Autorización en el clúster
+  </button>
+</div>
+
+<div class="cols" id="cols">
+
+  <!-- COLUMNA 1: SEGURIDAD -->
+  <div class="col" id="col-0">
+    <div class="col-head h1">
+      <div class="col-icon i1">
+        <svg width="13" height="15" viewBox="0 0 13 15" fill="none"><path d="M6.5 0L0 2.8V7.5C0 11.1 2.8 14.4 6.5 15.5C10.2 14.4 13 11.1 13 7.5V2.8L6.5 0Z" fill="white" fill-opacity="0.85"/></svg>
+      </div>
+      <span class="col-title">Seguridad</span>
+    </div>
+    <div class="col-body">
+
+      <div class="section">
+        <div class="section-title">1. Introducción</div>
+        <div class="section-text">La plataforma gestiona la seguridad enfocándose en la autenticación y autorización de tres tipos principales de acceso al clúster, además de la gestión de secretos y políticas de seguridad (usando LDAP y Kerberos internos).</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-title">Componentes clave</div>
+        <div class="tags">
+          <span class="tag tag-purple">Vault</span>
+          <span class="tag tag-purple">Kerberos</span>
+          <span class="tag tag-purple">LDAP</span>
+          <span class="tag tag-purple">TLS/mTLS</span>
+          <span class="tag tag-purple">Calico</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-title">Tipos de acceso</div>
+        <div class="section-text">Acceso al API Server, acceso a los nodos (SSH / kubelet), y acceso a las aplicaciones desplegadas en el clúster.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-title">Gestión de secretos</div>
+        <div class="callout"><strong>Vault</strong> almacena contraseñas, certificados y keytabs. Puede sellarse automáticamente si detecta anomalías o ataques.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- COLUMNA 2: AUTENTICACIÓN -->
+  <div class="col" id="col-1">
+    <div class="col-head h2">
+      <div class="col-icon i2">
+        <svg width="13" height="15" viewBox="0 0 13 15" fill="none"><path d="M6.5 0L0 2.8V7.5C0 11.1 2.8 14.4 6.5 15.5C10.2 14.4 13 11.1 13 7.5V2.8L6.5 0Z" fill="white" fill-opacity="0.85"/></svg>
+      </div>
+      <span class="col-title">Autenticación</span>
+    </div>
+    <div class="col-body">
+
+      <div class="section">
+        <div class="section-title">Definición</div>
+        <div class="section-text">Proceso de verificar la identidad de quien quiere acceder al sistema. El clúster admite múltiples mecanismos para usuarios, apps y servicios internos.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-title">Protocolos soportados</div>
+        <div class="tags">
+          <span class="tag tag-teal">X.509 certs</span>
+          <span class="tag tag-teal">Kerberos</span>
+          <span class="tag tag-teal">OIDC</span>
+          <span class="tag tag-teal">Bearer tokens</span>
+          <span class="tag tag-teal">Keytab</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-title">Tipos de identidad</div>
+        <div class="section-text">Usuarios humanos via LDAP interno/externo del cliente, cuentas de servicio de Kubernetes (ServiceAccount), y aplicaciones con keytab Kerberos.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-title">Nota operativa</div>
+        <div class="callout">Un <strong>Keytab</strong> actúa como "pase automático": permite que una app se autentique sin escribir contraseña manualmente cada vez.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- COLUMNA 3: AUTORIZACIÓN EN EL CLÚSTER -->
+  <div class="col" id="col-2">
+    <div class="col-head h3">
+      <div class="col-icon i3">
+        <svg width="13" height="15" viewBox="0 0 13 15" fill="none"><path d="M6.5 0L0 2.8V7.5C0 11.1 2.8 14.4 6.5 15.5C10.2 14.4 13 11.1 13 7.5V2.8L6.5 0Z" fill="white" fill-opacity="0.85"/></svg>
+      </div>
+      <span class="col-title">Autorización en el clúster</span>
+    </div>
+    <div class="col-body">
+
+      <div class="section">
+        <div class="section-title">Modelo RBAC</div>
+        <div class="section-text">Kubernetes utiliza RBAC (Role-Based Access Control) para definir qué puede hacer cada usuario o servicio dentro del clúster.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-title">Objetos K8s</div>
+        <div class="tags">
+          <span class="tag tag-blue">Role</span>
+          <span class="tag tag-blue">ClusterRole</span>
+          <span class="tag tag-blue">RoleBinding</span>
+          <span class="tag tag-blue">ClusterRoleBinding</span>
+          <span class="tag tag-blue">NetworkPolicy</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-title">Integración GoSec</div>
+        <div class="section-text">GoSec gestiona las políticas de acceso al dato y sincroniza los permisos con los namespaces de Kubernetes.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-title">Networking (Calico)</div>
+        <div class="callout">Calico añade <strong>NetworkPolicies</strong> avanzadas para controlar exactamente qué tráfico puede entrar y salir del clúster a nivel de pod.</div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<div class="hint">Selecciona o deselecciona columnas — se expanden automáticamente para ocupar el espacio</div>
+
+<script>
+  function toggle(idx, btn) {
+    const visibleCols = document.querySelectorAll('.col:not(.hidden)');
+    const isActive = btn.classList.contains('active');
+    if (isActive && visibleCols.length <= 1) return;
+    btn.classList.toggle('active');
+    document.getElementById('col-' + idx).classList.toggle('hidden');
+  }
+</script>
+
+</body>
+</html>
